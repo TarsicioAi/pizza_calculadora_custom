@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calculadora de Pizza Napolitana — Colores Personalizables</title>
+  <style>
+    :root{
+      --bg:#ffffff; --panel:#ffffff; --panel-2:#f7f8fa; --text:#111827; --muted:#6b7280;
+      --accent:#2563eb; --accent-2:#10b981; --warn:#b45309; --border:#e5e7eb; --focus:#2563eb33;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0; background:var(--bg); color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji"; line-height:1.45}
+    header{max-width:1100px; margin:24px auto 8px; padding:0 16px; display:flex; align-items:center; gap:16px}
+    header img.logo{height:80px; width:auto; max-width:50vw; object-fit:contain}
+    header .titles{display:flex; flex-direction:column; gap:6px}
+    h1{margin:0; font-size:clamp(20px,3.2vw,28px)}
+    .subtitle{color:var(--muted); font-size:clamp(12px,2.2vw,14px)}
+
+    main{max-width:1100px; margin:8px auto 40px; padding:0 16px}
+    .grid{display:grid; grid-template-columns:1fr 1fr; gap:18px}
+    @media (max-width:900px){.grid{grid-template-columns:1fr}}
+
+    .card{background:linear-gradient(180deg,var(--panel),var(--panel-2)); border:1px solid var(--border); border-radius:16px; padding:16px; box-shadow:0 6px 18px rgba(17,24,39,.06)}
+    .card h2{margin:0 0 12px; font-size:18px}
+    .row{display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:12px}
+    label{font-size:14px; color:var(--muted)}
+    .field{display:flex; flex-direction:column; gap:6px; min-width:150px}
+    .field.inline{flex-direction:row; align-items:center}
+
+    input[type="number"], select, input[type="text"], input[type="color"]{background:#fff; color:var(--text); border:1px solid var(--border); padding:10px 12px; border-radius:10px; outline:none; width:100%; transition:border-color .2s ease, box-shadow .2s ease}
+    input[type="number"]:focus, select:focus, input[type="text"]:focus, input[type="color"]:focus{border-color:var(--accent); box-shadow:0 0 0 6px var(--focus)}
+
+    .switch{position:relative; display:inline-flex; width:52px; height:30px; background:#fff; border:1px solid var(--border); border-radius:999px; cursor:pointer}
+    .switch input{position:absolute; inset:0; opacity:0}
+    .knob{position:absolute; top:3px; left:3px; width:24px; height:24px; background:#cbd5e1; border-radius:999px; transition:left .25s ease, background .25s ease}
+    .switch input:checked + .knob{left:25px; background:var(--accent)}
+
+    .slider{appearance:none; width:100%; height:6px; border-radius:999px; background:#eef2f7; border:1px solid var(--border)}
+    .slider::-webkit-slider-thumb{appearance:none; width:22px; height:22px; border-radius:50%; background:var(--accent); border:2px solid #fff}
+
+    .hint{font-size:12px; color:var(--muted)}
+    .note{font-size:13px; color:#7c2d12}
+
+    .results{display:grid; grid-template-columns:repeat(2,1fr); gap:12px}
+    @media (max-width:600px){.results{grid-template-columns:1fr}}
+    .result-box{background:#fff; border:1px dashed var(--border); border-radius:14px; padding:14px}
+    .result-box h3{margin:0 0 8px; font-size:15px; color:var(--accent)}
+    .result{font-size:22px; font-weight:700}
+    .muted{color:var(--muted); font-size:12px}
+
+    .actions{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:8px}
+    button{background:linear-gradient(180deg,#f0f4ff,#e8eefc); color:#0b184a; border:1px solid var(--border); padding:10px 14px; border-radius:12px; cursor:pointer}
+    .small{font-size:12px; color:var(--muted)}
+    .sep{height:1px; background:linear-gradient(90deg,transparent,var(--border),transparent); margin:12px 0}
+    .badge{display:inline-flex; align-items:center; gap:6px; font-size:12px; color:#064e3b; background:linear-gradient(180deg,#d1fae5,#bbf7d0); padding:4px 8px; border-radius:999px; font-weight:600}
+
+    details.testbox{margin-top:16px}
+    details.testbox summary{cursor:pointer}
+    pre#testOutput{background:#fff; border:1px dashed var(--border); padding:12px; border-radius:12px; overflow:auto}
+
+    /* Preview chip */
+    .swatch{display:flex; align-items:center; gap:8px}
+    .dot{width:16px; height:16px; border-radius:50%; border:1px solid #d1d5db}
+  </style>
+</head>
+<body>
+  <header>
+    <img class="logo" src="logotarsicios.png" alt="Logo" />
+    <div class="titles">
+      <h1>Calculadora de Pizza Napolitana <span class="badge">levadura solo en poolish</span></h1>
+      <div class="subtitle">Pensada para fermentación lenta (2–3 días) y harinas de alta proteína.</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="grid">
+      <section class="card" id="config">
+        <h2>Parámetros</h2>
+        <div class="row">
+          <div class="field">
+            <label for="size">Tamaño de pizza</label>
+            <select id="size">
+              <option value="12">12 pulgadas</option>
+              <option value="14">14 pulgadas</option>
+              <option value="16">16 pulgadas</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="peso">Peso por pizza (g)</label>
+            <input id="peso" type="number" min="1" step="1" />
+            <div class="hint">Sugeridos: 250 / 300 / 400 g</div>
+          </div>
+          <div class="field">
+            <label for="cantidad">Número de pizzas</label>
+            <input id="cantidad" type="number" min="1" step="1" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field" style="flex:1">
+            <label for="hidratacion">Hidratación <span id="hidraLabel" style="margin-left:6px; color:var(--accent)">60%</span></label>
+            <input id="hidratacion" class="slider" type="range" min="50" max="75" step="1" />
+            <div class="hint">Rango usual 58–65% para napolitana.</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="salPct">Sal (% sobre harina)</label>
+            <input id="salPct" type="number" step="0.1" />
+            <div class="hint">Sugerido: 2.5%</div>
+          </div>
+          <div class="field">
+            <label for="merma">Merma / pérdida (%)</label>
+            <input id="merma" type="number" step="0.5" />
+          </div>
+          <div class="field inline" style="gap:10px; align-items:center">
+            <label>Redondear hacia arriba</label>
+            <label class="switch">
+              <input id="roundUp" type="checkbox" />
+              <span class="knob"></span>
+            </label>
+            <span class="hint">Harina/agua a múltiplos de 5 g; sal a 0.1 g.</span>
+          </div>
+        </div>
+
+        <div class="sep"></div>
+
+        <div class="row" style="align-items:flex-start">
+          <div class="field inline" style="gap:10px; align-items:center">
+            <label>Usar poolish</label>
+            <label class="switch">
+              <input id="usePoolish" type="checkbox" checked />
+              <span class="knob"></span>
+            </label>
+          </div>
+        </div>
+        <div id="poolishBox" class="row">
+          <div class="field">
+            <label for="poolHarina">Poolish – harina (g)</label>
+            <input id="poolHarina" type="number" min="0" step="1" />
+          </div>
+          <div class="field">
+            <label for="poolAgua">Poolish – agua (g)</label>
+            <input id="poolAgua" type="number" min="0" step="1" />
+            <div class="hint">Poolish estándar = 100% hidratación.</div>
+          </div>
+          <div class="field">
+            <label for="poolLev">Poolish – levadura (g)</label>
+            <input id="poolLev" type="number" min="0" step="0.01" />
+            <div class="hint">Solo en el poolish. Por defecto: 1 g seca (≈3 g fresca).</div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="resetBtn" type="button">Restablecer sugerencias</button>
+          <span class="small">El cálculo se actualiza automáticamente.</span>
+        </div>
+      </section>
+
+      <section class="card" id="out">
+        <h2>Resultados</h2>
+        <div class="results">
+          <div class="result-box">
+            <h3>Harina total</h3>
+            <div class="result" id="harinaTotal">0 g</div>
+            <div class="muted" id="harinaDetalle"></div>
+          </div>
+          <div class="result-box">
+            <h3>Agua total</h3>
+            <div class="result" id="aguaTotal">0 g</div>
+            <div class="muted" id="aguaDetalle"></div>
+          </div>
+          <div class="result-box">
+            <h3>Poolish</h3>
+            <div class="result" id="poolishCant">—</div>
+            <div class="muted" id="poolishLevInfo">Levadura solo en el poolish.</div>
+          </div>
+          <div class="result-box">
+            <h3>Sal</h3>
+            <div class="result" id="salTotal">0 g</div>
+            <div class="muted">Calculada sobre harina total.</div>
+          </div>
+        </div>
+        <div class="sep"></div>
+        <div class="note">Nota: esta receta asume fermentación lenta (48–72 h) y harina de alta proteína.</div>
+
+        <details class="testbox">
+          <summary>Pruebas automáticas (clic para ejecutar)</summary>
+          <div class="actions" style="margin-top:8px">
+            <button id="runTests" type="button">Ejecutar pruebas</button>
+          </div>
+          <pre id="testOutput">—</pre>
+        </details>
+      </section>
+
+      <section class="card">
+        <h2>🎨 Colores del sitio</h2>
+        <div class="row">
+          <div class="field">
+            <label>Fondo</label>
+            <input type="color" id="c_bg" value="#ffffff" />
+          </div>
+          <div class="field">
+            <label>Texto</label>
+            <input type="color" id="c_text" value="#111827" />
+          </div>
+          <div class="field">
+            <label>Paneles</label>
+            <input type="color" id="c_panel" value="#ffffff" />
+          </div>
+          <div class="field">
+            <label>Borde</label>
+            <input type="color" id="c_border" value="#e5e7eb" />
+          </div>
+          <div class="field">
+            <label>Acento</label>
+            <input type="color" id="c_accent" value="#2563eb" />
+          </div>
+          <div class="field">
+            <label>Preset</label>
+            <select id="preset">
+              <option value="light">Claro</option>
+              <option value="dark">Oscuro</option>
+              <option value="tomate">Tomate</option>
+              <option value="menta">Menta</option>
+              <option value="arena">Arena</option>
+            </select>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="applyTheme" type="button">Aplicar</button>
+          <button id="saveTheme" type="button">Guardar como predeterminado</button>
+          <button id="resetTheme" type="button">Restablecer</button>
+          <span class="small">Tus colores se guardan en este navegador (localStorage).</span>
+        </div>
+        <div class="row swatch">
+          <span class="dot" id="d_bg" style="background:#ffffff"></span> Fondo
+          <span class="dot" id="d_text" style="background:#111827"></span> Texto
+          <span class="dot" id="d_panel" style="background:#ffffff"></span> Panel
+          <span class="dot" id="d_border" style="background:#e5e7eb"></span> Borde
+          <span class="dot" id="d_accent" style="background:#2563eb"></span> Acento
+        </div>
+        <div id="contrastWarn" class="hint" style="margin-top:8px"></div>
+      </section>
+    </section>
+  </main>
+
+  <footer style="max-width:1100px;margin:24px auto 40px;padding:0 16px;color:var(--muted);font-size:12px">
+    Hecha con ❤️ para panaderos caseros exigentes. Sin dependencias externas. Funciona 100% offline.
+  </footer>
+
+  <script>
+    function roundUpTo(value, step){ if(step <= 0) return value; return Math.ceil(value / step) * step; }
+    function fmt(n, dec=0){ return (dec>0? n.toFixed(dec): Math.round(n)).toLocaleString('es-MX') + ' g'; }
+    function fmtAuto(n){ if(n < 1) return n.toFixed(2) + ' g'; if(n < 10) return n.toFixed(2) + ' g'; if(n < 100) return n.toFixed(1) + ' g'; return Math.round(n) + ' g'; }
+
+    const els = {
+      size: document.getElementById('size'), peso: document.getElementById('peso'), cantidad: document.getElementById('cantidad'),
+      hidratacion: document.getElementById('hidratacion'), hidraLabel: document.getElementById('hidraLabel'), merma: document.getElementById('merma'), roundUp: document.getElementById('roundUp'),
+      usePoolish: document.getElementById('usePoolish'), poolBox: document.getElementById('poolishBox'), poolHarina: document.getElementById('poolHarina'), poolAgua: document.getElementById('poolAgua'), poolLev: document.getElementById('poolLev'),
+      salPct: document.getElementById('salPct'),
+      harinaTotal: document.getElementById('harinaTotal'), harinaDetalle: document.getElementById('harinaDetalle'), aguaTotal: document.getElementById('aguaTotal'), aguaDetalle: document.getElementById('aguaDetalle'),
+      poolishCant: document.getElementById('poolishCant'), poolishLevInfo: document.getElementById('poolishLevInfo'), salTotal: document.getElementById('salTotal'),
+      resetBtn: document.getElementById('resetBtn'), runTests: document.getElementById('runTests'), testOutput: document.getElementById('testOutput'),
+      c_bg:document.getElementById('c_bg'), c_text:document.getElementById('c_text'), c_panel:document.getElementById('c_panel'), c_border:document.getElementById('c_border'), c_accent:document.getElementById('c_accent'),
+      preset: document.getElementById('preset'), applyTheme: document.getElementById('applyTheme'), saveTheme: document.getElementById('saveTheme'), resetTheme: document.getElementById('resetTheme'),
+      d_bg:document.getElementById('d_bg'), d_text:document.getElementById('d_text'), d_panel:document.getElementById('d_panel'), d_border:document.getElementById('d_border'), d_accent:document.getElementById('d_accent'),
+      contrastWarn: document.getElementById('contrastWarn')
+    };
+
+    function compute(params){
+      const {peso, cantidad, hidratacion, salPct, mermaPct, usePoolish, poolHarina, poolAgua} = params;
+      const masaTarget = Math.max(1, peso) * Math.max(1, cantidad);
+      const hidr = Math.max(40, Math.min(90, hidratacion));
+      const sal = Math.max(0, salPct);
+      const merma = Math.max(0, mermaPct);
+      const masaConMerma = masaTarget * (1 + merma);
+      const factor = 1 + (hidr/100) + (sal/100);
+      const harinaTotal = masaConMerma / factor;
+      const aguaTotal = harinaTotal * (hidr/100);
+      const salTotal = harinaTotal * (sal/100);
+      const poolHar = usePoolish ? Math.max(0, poolHarina) : 0;
+      const poolAg = usePoolish ? Math.max(0, poolAgua) : 0;
+      return {harinaTotal, aguaTotal, salTotal,
+        harinaParaMezclar: Math.max(0, harinaTotal - poolHar),
+        aguaParaMezclar: Math.max(0, aguaTotal - poolAg),
+        poolHar, poolAg};
+    }
+
+    const SUGERIDOS = { '12': 250, '14': 300, '16': 400 };
+
+    function setDefaults(){
+      els.size.value = '14';
+      els.peso.value = SUGERIDOS[els.size.value];
+      els.cantidad.value = 4;
+      els.hidratacion.value = 60; els.hidraLabel.textContent = els.hidratacion.value + '%';
+      els.merma.value = 2; els.roundUp.checked = true;
+      els.usePoolish.checked = true; els.poolBox.style.display = 'flex';
+      els.poolHarina.value = 200; els.poolAgua.value = 200; els.poolLev.value = 1;
+      els.salPct.value = 2.5;
+    }
+
+    function render(){
+      const state = {
+        peso: Number(els.peso.value)||0,
+        cantidad: Number(els.cantidad.value)||0,
+        hidratacion: Number(els.hidratacion.value)||0,
+        salPct: Number(els.salPct.value)||0,
+        mermaPct: Number(els.merma.value)||0,
+        usePoolish: els.usePoolish.checked,
+        poolHarina: Number(els.poolHarina.value)||0,
+        poolAgua: Number(els.poolAgua.value)||0
+      };
+      els.hidraLabel.textContent = (state.hidratacion|0) + '%';
+      const res = compute(state);
+      const doRound = els.roundUp.checked;
+      const rHar = doRound ? roundUpTo(res.harinaTotal, 5) : res.harinaTotal;
+      const rAg = doRound ? roundUpTo(res.aguaTotal, 5) : res.aguaTotal;
+      const rHarMix = doRound ? roundUpTo(res.harinaParaMezclar, 5) : res.harinaParaMezclar;
+      const rAgMix = doRound ? roundUpTo(res.aguaParaMezclar, 5) : res.aguaParaMezclar;
+      const rSal = doRound ? roundUpTo(res.salTotal, 0.1) : res.salTotal;
+      els.harinaTotal.textContent = fmt(rHar);
+      els.harinaDetalle.textContent = state.usePoolish ? (`Incluye ${fmt(res.poolHar)} en poolish → mezclar hoy: ${fmt(rHarMix)}`) : 'Sin poolish';
+      els.aguaTotal.textContent = fmt(rAg);
+      els.aguaDetalle.textContent = state.usePoolish ? (`Incluye ${fmt(res.poolAg)} en poolish → mezclar hoy: ${fmt(rAgMix)}`) : 'Sin poolish';
+      els.poolishCant.textContent = state.usePoolish ? `${fmt(res.poolHar)} harina + ${fmt(res.poolAg)} agua + ${fmtAuto(Number(els.poolLev.value)||0)}` : 'No utilizado';
+      els.poolishLevInfo.textContent = state.usePoolish ? `Levadura añadida después: 0 g (toda va en el poolish).` : '—';
+      els.salTotal.textContent = fmtAuto(rSal);
+    }
+
+    function bind(){
+      els.size.addEventListener('change', ()=>{ els.peso.value = SUGERIDOS[els.size.value]; render(); });
+      ['peso','cantidad','hidratacion','salPct','merma','poolHarina','poolAgua','poolLev'].forEach(id=>{
+        document.getElementById(id).addEventListener('input', render);
+      });
+      els.roundUp.addEventListener('change', render);
+      els.usePoolish.addEventListener('change', ()=>{ els.poolBox.style.display = els.usePoolish.checked ? 'flex' : 'none'; render(); });
+      els.resetBtn.addEventListener('click', ()=>{ setDefaults(); render(); });
+      if(els.runTests){ els.runTests.addEventListener('click', runTests); }
+
+      // Tema
+      [els.c_bg, els.c_text, els.c_panel, els.c_border, els.c_accent].forEach(inp=>{
+        inp.addEventListener('input', updateSwatches);
+      });
+      els.applyTheme.addEventListener('click', applyTheme);
+      els.saveTheme.addEventListener('click', saveTheme);
+      els.resetTheme.addEventListener('click', resetTheme);
+      els.preset.addEventListener('change', e=>applyPreset(e.target.value));
+    }
+
+    // === Tema ===
+    function setVar(name, value){ document.documentElement.style.setProperty(name, value); }
+    function getLuminance(hex){
+      const c = hex.replace('#',''); if(c.length!==6) return 1;
+      const r = parseInt(c.slice(0,2),16)/255, g=parseInt(c.slice(2,4),16)/255, b=parseInt(c.slice(4,6),16)/255;
+      const a=[r,g,b].map(v=> v<=0.03928? v/12.92 : Math.pow((v+0.055)/1.055,2.4));
+      return 0.2126*a[0] + 0.7152*a[1] + 0.0722*a[2];
+    }
+    function contrastRatio(hex1, hex2){
+      const L1 = getLuminance(hex1), L2=getLuminance(hex2);
+      const [a,b] = L1>L2? [L1,L2] : [L2,L1];
+      return (a+0.05)/(b+0.05);
+    }
+    function updateSwatches(){
+      els.d_bg.style.background = els.c_bg.value;
+      els.d_text.style.background = els.c_text.value;
+      els.d_panel.style.background = els.c_panel.value;
+      els.d_border.style.background = els.c_border.value;
+      els.d_accent.style.background = els.c_accent.value;
+      const cr = contrastRatio(els.c_bg.value, els.c_text.value).toFixed(2);
+      els.contrastWarn.textContent = (cr < 4.5) ? `⚠️ Contraste bajo (${cr}:1). Sube la oscuridad del texto o aclara el fondo.` : `Contraste OK (${cr}:1).`;
+    }
+    function applyTheme(){
+      setVar('--bg', els.c_bg.value);
+      setVar('--text', els.c_text.value);
+      setVar('--panel', els.c_panel.value);
+      setVar('--panel-2', els.c_panel.value);
+      setVar('--border', els.c_border.value);
+      setVar('--accent', els.c_accent.value);
+      setVar('--focus', els.c_accent.value+'33');
+      updateSwatches();
+    }
+    function saveTheme(){
+      const theme = {bg:els.c_bg.value, text:els.c_text.value, panel:els.c_panel.value, border:els.c_border.value, accent:els.c_accent.value};
+      localStorage.setItem('pizzaTheme', JSON.stringify(theme));
+      applyTheme();
+    }
+    function loadTheme(){
+      const raw = localStorage.getItem('pizzaTheme');
+      if(!raw) return;
+      try{
+        const t = JSON.parse(raw);
+        els.c_bg.value = t.bg || els.c_bg.value;
+        els.c_text.value = t.text || els.c_text.value;
+        els.c_panel.value = t.panel || els.c_panel.value;
+        els.c_border.value = t.border || els.c_border.value;
+        els.c_accent.value = t.accent || els.c_accent.value;
+        applyTheme();
+      }catch{}
+    }
+    function resetTheme(){
+      localStorage.removeItem('pizzaTheme');
+      els.c_bg.value = '#ffffff'; els.c_text.value = '#111827'; els.c_panel.value = '#ffffff'; els.c_border.value = '#e5e7eb'; els.c_accent.value = '#2563eb';
+      applyTheme();
+    }
+    function applyPreset(p){
+      const presets = {
+        light:{bg:'#ffffff',text:'#111827',panel:'#ffffff',border:'#e5e7eb',accent:'#2563eb'},
+        dark:{bg:'#0f1115',text:'#e9eef5',panel:'#161a20',border:'#263041',accent:'#7cc4ff'},
+        tomate:{bg:'#fff7f7',text:'#1f2937',panel:'#ffffff',border:'#fee2e2',accent:'#ef4444'},
+        menta:{bg:'#f0fff9',text:'#0b3a2a',panel:'#ffffff',border:'#ccfbf1',accent:'#10b981'},
+        arena:{bg:'#fffcf6',text:'#1f2937',panel:'#ffffff',border:'#f5e6c8',accent:'#d97706'}
+      };
+      const t = presets[p] || presets.light;
+      els.c_bg.value=t.bg; els.c_text.value=t.text; els.c_panel.value=t.panel; els.c_border.value=t.border; els.c_accent.value=t.accent;
+      applyTheme();
+    }
+
+    // ===== PRUEBAS =====
+    function approx(a,b,eps=0.2){ return Math.abs(a-b) <= eps; }
+    function out(line){ if(els.testOutput){ els.testOutput.textContent += `\n${line}`; } }
+
+    function runTests(){
+      if(!els.testOutput) return;
+      els.testOutput.textContent = 'Ejecutando...';
+      let pass = 0, fail = 0;
+      let r = compute({peso:300,cantidad:2,hidratacion:60,salPct:2.5,mermaPct:0,usePoolish:false,poolHarina:0,poolAgua:0});
+      let harinaEsperada = 600/1.625; let aguaEsperada = harinaEsperada*0.6; let salEsperada = harinaEsperada*0.025;
+      if(approx(r.harinaTotal, harinaEsperada, 0.01) && approx(r.aguaTotal, aguaEsperada, 0.01) && approx(r.salTotal, salEsperada, 0.01)){ pass++; out('✔️ Caso 1 OK'); } else { fail++; out('❌ Caso 1'); }
+      r = compute({peso:300,cantidad:2,hidratacion:60,salPct:2.5,mermaPct:0,usePoolish:true,poolHarina:200,poolAgua:200});
+      if(approx(r.harinaParaMezclar, harinaEsperada-200, 0.01) && approx(r.aguaParaMezclar, aguaEsperada-200, 0.01)){ pass++; out('✔️ Caso 2 OK'); } else { fail++; out('❌ Caso 2'); }
+      const r3 = compute({peso:300,cantidad:2,hidratacion:60,salPct:2.5,mermaPct:2,usePoolish:false,poolHarina:0,poolAgua:0});
+      if(r3.harinaTotal > harinaEsperada){ pass++; out('✔️ Caso 3 OK'); } else { fail++; out('❌ Caso 3'); }
+      out(`\nTotal: ${pass} pasaron, ${fail} fallaron.`);
+    }
+
+    // Inicio
+    setDefaults(); bind(); render(); updateSwatches(); loadTheme();
+  </script>
+</body>
+</html>
